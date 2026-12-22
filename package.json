@@ -2,7 +2,7 @@
   "name": "ai-image-studio",
   "version": "1.0.0",
   "private": true,
-  "license": "MIT",
+  "license": "UNLICENSED",
   "type": "module",
   "scripts": {
     "dev": "wrangler dev --port 4315",

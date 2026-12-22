@@ -90,4 +90,4 @@ test/           Vitest
 ## 制作について
 個人制作(作者: Suno12)です。設計・実装に Claude Code(AI)を活用しています。画像生成・生成AIアプリのご依頼は、クラウドワークス / ランサーズ / ココナラの Suno12 までお願いします。
 
-ライセンス: MIT(フォントは SIL OFL 1.1 — `public/fonts/LICENSE-NotoSansJP-OFL.txt`)
+ライセンス: 閲覧のみ・無断利用禁止(`LICENSE` を参照)(フォントは SIL OFL 1.1 — `public/fonts/LICENSE-NotoSansJP-OFL.txt`)

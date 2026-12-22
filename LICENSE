@@ -1,21 +1,33 @@
-MIT License
+Copyright (c) 2026 Suno12. All rights reserved.
 
-Copyright (c) 2026 Suno12
+閲覧のみ・無断利用禁止ライセンス
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+このリポジトリのソースコード、ドキュメント、画像などのうち、Suno12 が作成したもの(以下「本ソフトウェア」)の著作権は Suno12 に帰属します。本ソフトウェアは、制作実績(ポートフォリオ)として閲覧していただくことを目的に公開しています。
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. 許可すること
+   - GitHub 上での閲覧と、GitHub の利用規約で認められている範囲の操作(フォークなど)
+   - 内容を確かめる目的で、手元で一時的に動かすこと
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+2. 禁止すること(著作者の書面による許可がある場合を除く)
+   - 本ソフトウェアの全部または一部の複製、改変、再配布、販売
+   - 商用・業務での利用
+   - 本ソフトウェアを元にした製品・サービス・システムの開発
+
+3. 本ソフトウェアに含まれる第三者のライブラリ、フォント、写真、音声などは、それぞれのライセンスに従います(CREDITS.md や各パッケージのライセンスを参照)。
+
+4. 本ソフトウェアは現状のまま提供され、明示・黙示を問わず、いかなる保証もありません。著作者は、本ソフトウェアに起因する損害について責任を負いません。
+
+利用をご希望の場合や、同じようなシステムの開発のご相談は、クラウドワークス・ランサーズ・ココナラの Suno12 までご連絡ください。
+
+---
+
+View-Only License (All Rights Reserved)
+
+The source code, documentation, images and other materials in this repository created by Suno12 (the "Software") are copyrighted by Suno12. The Software is published solely so that it can be viewed as a portfolio.
+
+1. Permitted: viewing on GitHub and actions allowed by the GitHub Terms of Service (such as forking); running it locally and temporarily for evaluation.
+2. Prohibited without prior written permission from the author: copying, modifying, redistributing or selling all or part of the Software; any commercial or business use; developing products, services or systems based on the Software.
+3. Third-party libraries, fonts, photos, audio and other materials included in this repository remain under their own licenses.
+4. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE SOFTWARE.
+
+Note: versions of this repository that were previously published under the MIT License remain available under that license for those who obtained them at that time.
