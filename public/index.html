@@ -4,80 +4,165 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI画像生成ツール(商品画像・SNSバナー)デモ</title>
+<link rel="preload" as="image" href="/img/ex-eyecatch.webp" type="image/webp">
 <link rel="stylesheet" href="/fonts/fonts.css">
 <style>
-  :root { --bg:#f6f7fb; --card:#fff; --ink:#1d2433; --mute:#667085; --brand:#4f46e5; --line:#e4e7ee; }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: "Noto Sans JP", system-ui, -apple-system, "Hiragino Sans", sans-serif; background:var(--bg); color:var(--ink); }
-  header { padding:16px 20px; background:#fff; border-bottom:1px solid var(--line); }
-  header h1 { margin:0; font-size:18px; }
-  header p { margin:4px 0 0; font-size:12px; color:var(--mute); }
-  main { display:grid; grid-template-columns: 380px 1fr; gap:16px; max-width:1100px; margin:16px auto; padding:0 16px; }
-  @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
-  h2 { font-size:14px; margin:0 0 10px; }
-  label { display:block; font-size:12px; color:var(--mute); margin:12px 0 4px; }
-  .tabs { display:flex; gap:6px; flex-wrap:wrap; }
-  .tab { border:1px solid var(--line); background:#fff; border-radius:999px; padding:6px 12px; font-size:13px; cursor:pointer; font-family:inherit; }
-  .tab[aria-pressed="true"] { background:var(--brand); color:#fff; border-color:var(--brand); }
-  textarea, input[type=text], select { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; font-size:14px; }
-  textarea { height:78px; resize:vertical; }
-  .row { display:flex; gap:8px; } .row > * { flex:1; }
-  button.primary { width:100%; margin-top:14px; padding:12px; background:var(--brand); color:#fff; border:0; border-radius:10px; font:inherit; font-weight:700; cursor:pointer; }
-  button.primary:disabled { opacity:.5; cursor:wait; }
-  button.sub { padding:8px 12px; border:1px solid var(--line); background:#fff; border-radius:8px; cursor:pointer; font:inherit; font-size:13px; }
-  .stage { display:flex; flex-direction:column; align-items:center; gap:10px; }
-  #cv { max-width:100%; height:auto; border-radius:8px; background:repeating-conic-gradient(#eef0f5 0 25%, #fff 0 50%) 0 0/20px 20px; border:1px solid var(--line); }
-  .msg { font-size:13px; padding:8px 10px; border-radius:8px; margin-top:10px; display:none; }
-  .msg.err { display:block; background:#fef3f2; color:#b42318; }
-  .msg.info { display:block; background:#eef4ff; color:#3538cd; }
-  .prompt { font-size:12px; color:var(--mute); word-break:break-word; align-self:stretch; }
-  .note { font-size:11px; color:var(--mute); margin-top:10px; line-height:1.5; }
-  .hint { font-size:12px; color:var(--mute); margin:6px 0 0; }
+  :root { --bg:#0b0c10; --panel:#14161d; --panel2:#1b1e27; --ink:#f3f4f8; --mute:#9aa1b2; --brand:#7c83ff; --brand2:#c07cff; --line:#272a35; --err:#ff8a80; }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; font-family:"Noto Sans JP",system-ui,-apple-system,"Hiragino Sans",sans-serif; background:var(--bg); color:var(--ink); -webkit-font-smoothing:antialiased; }
+  .hero { position:relative; min-height:64vh; display:flex; align-items:center; overflow:hidden; }
+  .hero .bgs { position:absolute; inset:-6% 0; display:grid; grid-template-columns:repeat(3,1fr); gap:0; opacity:.9; will-change:transform; }
+  .hero .bgs img { width:100%; height:100%; object-fit:cover; min-height:70vh; }
+  .hero::after { content:""; position:absolute; inset:0; background:radial-gradient(ellipse at 30% 40%,rgba(11,12,16,.55),rgba(11,12,16,.85) 80%),linear-gradient(180deg,rgba(11,12,16,.3),var(--bg)); }
+  .hero .in { position:relative; z-index:1; max-width:1120px; margin:0 auto; padding:60px 20px; width:100%; }
+  .hero small { color:var(--mute); letter-spacing:.2em; font-size:12px; }
+  .hero h1 { font-size:clamp(34px,7vw,76px); line-height:1.08; margin:10px 0 14px; font-weight:700; letter-spacing:-.02em; background:linear-gradient(90deg,#fff,#b9bdff 60%,#e0b4ff); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .hero p { color:#c8cbd8; max-width:560px; line-height:1.8; margin:0 0 26px; }
+  .cta { display:inline-block; padding:14px 28px; border-radius:999px; background:#fff; color:#111; font-weight:700; text-decoration:none; transition:transform .2s,box-shadow .2s; }
+  .cta:hover { transform:translateY(-2px); box-shadow:0 10px 30px rgba(124,131,255,.45); }
+  main { max-width:1120px; margin:0 auto; padding:0 16px 40px; }
+  h2 { font-size:clamp(22px,3.4vw,32px); margin:48px 0 6px; letter-spacing:-.01em; }
+  h2 span { color:var(--brand); margin-right:8px; }
+  .lead { color:var(--mute); margin:0 0 18px; font-size:14px; }
+  .reveal { opacity:0; transform:translateY(26px); transition:opacity .8s cubic-bezier(.2,.8,.2,1),transform .8s cubic-bezier(.2,.8,.2,1); }
+  .reveal.on { opacity:1; transform:none; }
+  .tpls { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:16px; }
+  .tpl { position:relative; border:2px solid var(--line); border-radius:22px; overflow:hidden; cursor:pointer; padding:0; background:var(--panel); color:var(--ink); text-align:left; font:inherit; aspect-ratio:4/3.2; transition:transform .35s cubic-bezier(.2,.8,.2,1),border-color .25s,box-shadow .25s; }
+  .tpl:hover { transform:translateY(-5px); }
+  .tpl img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transition:transform .8s; }
+  .tpl:hover img { transform:scale(1.07); }
+  .tpl::after { content:""; position:absolute; inset:0; background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.85)); }
+  .tpl .cap { position:absolute; left:0; right:0; bottom:0; z-index:1; padding:16px; }
+  .tpl b { font-size:18px; display:block; }
+  .tpl em { font-style:normal; font-size:12px; color:#d3d6e2; }
+  .tpl .ex { position:absolute; z-index:1; top:12px; left:12px; font-size:11px; background:rgba(0,0,0,.55); padding:3px 9px; border-radius:999px; backdrop-filter:blur(6px); }
+  .tpl[aria-pressed="true"] { border-color:var(--brand); box-shadow:0 0 0 4px rgba(124,131,255,.28),0 20px 50px rgba(124,131,255,.2); }
+  .tpl[aria-pressed="true"]::before { content:"✓ 選択中"; position:absolute; z-index:2; top:12px; right:12px; font-size:11px; background:var(--brand); padding:3px 10px; border-radius:999px; font-weight:700; }
+  .work { display:grid; grid-template-columns:400px 1fr; gap:18px; align-items:start; }
+  @media (max-width:860px) { .work { grid-template-columns:1fr; } }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:22px; padding:18px; }
+  label { display:block; font-size:12px; color:var(--mute); margin:14px 0 5px; }
+  textarea,select,input[type=text] { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:12px; font:inherit; font-size:14px; background:var(--panel2); color:var(--ink); outline:none; transition:border-color .2s,box-shadow .2s; }
+  textarea:focus,select:focus { border-color:var(--brand); box-shadow:0 0 0 3px rgba(124,131,255,.25); }
+  textarea { height:80px; resize:vertical; }
+  .row { display:flex; gap:10px; } .row > * { flex:1; min-width:0; }
+  input[type=range] { width:100%; accent-color:var(--brand); }
+  input[type=color] { width:100%; height:40px; border:1px solid var(--line); border-radius:12px; background:var(--panel2); padding:3px; cursor:pointer; }
+  .seg { display:flex; gap:4px; } .seg button { flex:1; padding:8px 0; border:1px solid var(--line); background:var(--panel2); color:var(--ink); border-radius:10px; cursor:pointer; font:inherit; font-size:12px; }
+  .seg button[aria-pressed="true"] { background:var(--brand); border-color:var(--brand); }
+  .go { width:100%; margin-top:18px; padding:15px; border:0; border-radius:14px; font:inherit; font-weight:700; font-size:16px; color:#fff; cursor:pointer; background:linear-gradient(90deg,var(--brand),var(--brand2)); transition:transform .2s,box-shadow .2s,opacity .2s; }
+  .go:hover:not(:disabled) { transform:translateY(-2px); box-shadow:0 12px 30px rgba(124,131,255,.4); }
+  .go:disabled { opacity:.6; cursor:wait; }
+  .sub { padding:10px 16px; border:1px solid var(--line); background:var(--panel2); color:var(--ink); border-radius:12px; cursor:pointer; font:inherit; font-size:13px; transition:background .2s; }
+  .sub:hover:not(:disabled) { background:#262a37; } .sub:disabled { opacity:.4; cursor:default; }
+  .msg { font-size:13px; padding:10px 12px; border-radius:12px; margin-top:12px; display:none; }
+  .msg.err { display:block; background:#3a1c1c; color:var(--err); }
+  .stagewrap { position:sticky; top:12px; }
+  .stage { position:relative; display:flex; flex-direction:column; align-items:center; gap:12px; }
+  .cvbox { position:relative; width:100%; display:flex; justify-content:center; }
+  #cv { max-width:100%; max-height:70vh; height:auto; border-radius:14px; background:#1b1e27; border:1px solid var(--line); }
+  .prog { position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; gap:14px; background:rgba(11,12,16,.74); backdrop-filter:blur(10px); border-radius:14px; text-align:center; padding:20px; }
+  .prog.on { display:flex; animation:fade .3s both; }
+  @keyframes fade { from { opacity:0; } }
+  .ring { width:54px; height:54px; border-radius:50%; border:4px solid rgba(255,255,255,.15); border-top-color:var(--brand); animation:spin 1s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .bar { width:min(320px,80%); height:8px; border-radius:8px; background:rgba(255,255,255,.12); overflow:hidden; }
+  .bar i { display:block; height:100%; width:0; border-radius:8px; background:linear-gradient(90deg,var(--brand),var(--brand2)); transition:width .4s ease-out; position:relative; overflow:hidden; }
+  .bar i::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent); animation:sheen 1.2s infinite; }
+  @keyframes sheen { from { transform:translateX(-100%); } to { transform:translateX(100%); } }
+  .steps { font-size:13px; color:#d3d6e2; } .steps span { opacity:.4; margin:0 6px; transition:opacity .3s; } .steps span.on { opacity:1; color:#fff; font-weight:700; }
+  .prompt { font-size:12px; color:var(--mute); word-break:break-word; align-self:stretch; line-height:1.6; }
+  .note { font-size:11px; color:var(--mute); margin-top:12px; line-height:1.6; }
+  .gal { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; }
+  .gal .it { position:relative; border-radius:16px; overflow:hidden; border:1px solid var(--line); cursor:pointer; aspect-ratio:1; padding:0; background:var(--panel); animation:pop .5s cubic-bezier(.2,.8,.2,1) both; transition:transform .3s,border-color .2s; }
+  .gal .it:hover { transform:scale(1.04); border-color:var(--brand); }
+  .gal img { width:100%; height:100%; object-fit:cover; display:block; }
+  .gal .it span { position:absolute; left:0; right:0; bottom:0; padding:18px 8px 6px; font-size:11px; background:linear-gradient(transparent,rgba(0,0,0,.8)); text-align:left; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  @keyframes pop { from { opacity:0; transform:scale(.9); } }
+  .galempty { color:var(--mute); font-size:14px; padding:26px; border:1px dashed var(--line); border-radius:16px; text-align:center; }
+  footer { max-width:1120px; margin:0 auto; padding:0 20px 60px; color:var(--mute); font-size:12px; line-height:1.8; }
+  @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; } .reveal { opacity:1; transform:none; } }
 </style>
 </head>
 <body>
-<header>
-  <h1>AI画像生成ツール(商品画像・SNSバナー)</h1>
-  <p>ポートフォリオ用のデモ。日本語で依頼 → LLM が英語プロンプトに整形 → 画像生成 → キャッチコピーを重ねてダウンロード</p>
+<header class="hero">
+  <div class="bgs" id="bgs" aria-hidden="true">
+    <img src="/img/ex-product.webp" alt="" width="640" height="640"><img src="/img/ex-banner.webp" alt="" width="640" height="640"><img src="/img/ex-eyecatch.webp" alt="" width="640" height="640">
+  </div>
+  <div class="in">
+    <small>AI IMAGE STUDIO</small>
+    <h1>言葉から、<br>そのまま使える画像を。</h1>
+    <p>日本語で頼むだけ。LLM が画像用のプロンプトに整え、画像生成 AI が描き、キャッチコピーを重ねて、バナーとして書き出せます。</p>
+    <a class="cta" href="#studio">つくってみる</a>
+  </div>
 </header>
-<main>
-  <section class="card">
-    <h2>1. 用途</h2>
-    <div class="tabs" id="tpl"></div>
-    <p class="hint" id="tplHint"></p>
-    <label for="text">2. 作りたい画像の内容(日本語)</label>
-    <textarea id="text" maxlength="100" placeholder="例: 木のテーブルに置かれた赤いマグカップ、朝の光"></textarea>
-    <div class="row">
-      <div><label for="style">スタイル</label><select id="style"></select></div>
-      <div><label for="size">サイズ</label><select id="size"></select></div>
-    </div>
-    <button class="primary" id="go">画像を生成する</button>
-    <div class="msg" id="msg"></div>
-    <h2 style="margin-top:20px">3. キャッチコピーを重ねる(ブラウザ内で合成)</h2>
-    <label for="copy">キャッチコピー(改行できます)</label>
-    <textarea id="copy" style="height:56px" maxlength="60" placeholder="例: 朝の一杯を、もっと特別に。"></textarea>
-    <div class="row">
-      <div><label for="pos">位置</label><select id="pos"><option value="bottom">下</option><option value="center">中央</option><option value="top">上</option></select></div>
-      <div><label for="col">文字色</label><select id="col"><option value="#ffffff">白</option><option value="#1d2433">黒</option><option value="#ffd54a">黄</option></select></div>
-    </div>
-    <div class="row">
-      <div><label for="sz">文字の大きさ</label><input type="range" id="sz" min="4" max="14" value="8"></div>
-      <div><label for="band">背景の帯</label><select id="band"><option value="shade">うす暗い帯</option><option value="none">なし</option></select></div>
-    </div>
-    <p class="note">デモは無料枠で公開しています。全体で1日30枚、1人(IP)あたり1日5枚までです。</p>
+<main id="studio">
+  <section class="reveal">
+    <h2><span>1</span>用途を選ぶ</h2>
+    <p class="lead">カードの画像は、このツールで実際に生成した作例です(下のプロンプトで生成)。</p>
+    <div class="tpls" id="tpl"></div>
   </section>
-  <section class="card stage">
-    <canvas id="cv" width="1024" height="1024" aria-label="生成結果のプレビュー"></canvas>
-    <div class="prompt" id="prompt"></div>
-    <button class="sub" id="dl" disabled>PNG でダウンロード</button>
-    <p class="note">生成画像は AI によるものです。ご利用の際は、README の「生成画像の扱い」をご確認ください。</p>
+  <section class="reveal">
+    <h2><span>2</span>つくる・仕上げる</h2>
+    <div class="work">
+      <div class="panel">
+        <label for="text" style="margin-top:0">作りたい画像の内容(日本語)</label>
+        <textarea id="text" maxlength="100" placeholder="例: 木のテーブルに置かれた赤いマグカップ、朝の光"></textarea>
+        <div class="row">
+          <div><label for="style">スタイル</label><select id="style"></select></div>
+          <div><label for="size">サイズ</label><select id="size"></select></div>
+        </div>
+        <button class="go" id="go">画像を生成する</button>
+        <div class="msg" id="msg"></div>
+        <h3 style="margin:26px 0 0;font-size:15px">キャッチコピーを重ねる</h3>
+        <label for="copy">文字(改行できます)</label>
+        <textarea id="copy" style="height:60px" maxlength="60" placeholder="例: 朝の一杯を、もっと特別に。"></textarea>
+        <label>縦の位置 <span id="yv" style="color:var(--brand)"></span></label>
+        <input type="range" id="py" min="0" max="100" value="88">
+        <div class="seg" id="ypre" style="margin-top:6px"><button type="button" data-v="8">上</button><button type="button" data-v="50">中央</button><button type="button" data-v="88">下</button></div>
+        <label>横の揃え</label>
+        <div class="seg" id="al"><button type="button" data-v="left">左</button><button type="button" data-v="center" aria-pressed="true">中央</button><button type="button" data-v="right">右</button></div>
+        <div class="row">
+          <div><label for="col">文字色</label><input type="color" id="col" value="#ffffff"></div>
+          <div><label for="band">背景の帯</label><select id="band"><option value="shade">うす暗い帯</option><option value="light">明るい帯</option><option value="none">なし</option></select></div>
+        </div>
+        <label for="sz">文字の大きさ</label>
+        <input type="range" id="sz" min="3" max="16" value="8">
+        <p class="note">デモは無料枠で公開しています。全体で1日30枚、1人(IP)あたり1日5枚までです。</p>
+      </div>
+      <div class="stagewrap">
+        <div class="panel stage">
+          <div class="cvbox">
+            <canvas id="cv" width="1024" height="1024" aria-label="生成結果のプレビュー"></canvas>
+            <div class="prog" id="prog" role="status">
+              <div class="ring"></div>
+              <div class="steps" id="steps"><span>プロンプトを整える</span>→<span>画像を描く</span>→<span>仕上げ</span></div>
+              <div class="bar"><i id="barfill"></i></div>
+              <div class="steps" id="pct">0%</div>
+            </div>
+          </div>
+          <div class="prompt" id="prompt"></div>
+          <button class="sub" id="dl" disabled>PNG でダウンロード</button>
+          <p class="note" style="margin:0">生成画像は AI によるものです。ご利用の際は、README の「生成画像の扱い」をご確認ください。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="reveal">
+    <h2><span>3</span>履歴ギャラリー</h2>
+    <p class="lead">このブラウザで作った画像(最大12枚、ブラウザの localStorage に保存。サーバーには残りません)。押すと、もう一度開けます。</p>
+    <div id="gal" class="gal"></div>
+    <p style="margin-top:12px"><button class="sub" id="clear">履歴を消す</button></p>
   </section>
 </main>
+<footer>作例の画像は、このツールで生成したものです(Cloudflare Workers AI の FLUX.1 [schnell])。作例のプロンプト: 「木のテーブルに置かれた、湯気の立つ白いマグカップ。朝の柔らかい光」(写真風)/「春の新作を紹介する、パステルカラーの花と若葉」(フラットイラスト)/「静かな森の中の小道、朝もやと木漏れ日」(水彩)。</footer>
 <script>
 const $ = (id) => document.getElementById(id)
 const cv = $('cv'), ctx = cv.getContext('2d')
-let cfg, tplId = 'product', img = null, sizes = {}
+const EX = { product: '/img/ex-product.webp', banner: '/img/ex-banner.webp', eyecatch: '/img/ex-eyecatch.webp' }
+let cfg, tplId = 'product', img = null, sizes = {}, align = 'center', lastMeta = null
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
 
 function setMsg(t, kind) { const m = $('msg'); m.textContent = t || ''; m.className = 'msg ' + (t ? kind : '') }
 
@@ -96,27 +181,29 @@ function wrap(text, maxW) {
 function render() {
   const s = sizes[$('size').value]
   cv.width = s.w; cv.height = s.h
-  ctx.fillStyle = '#e9ecf3'; ctx.fillRect(0, 0, s.w, s.h)
-  if (img) { // cover: 中央を切り抜いて指定の比率に合わせる
+  ctx.fillStyle = '#1b1e27'; ctx.fillRect(0, 0, s.w, s.h)
+  if (img) {
     const k = Math.max(s.w / img.width, s.h / img.height)
     const dw = img.width * k, dh = img.height * k
     ctx.drawImage(img, (s.w - dw) / 2, (s.h - dh) / 2, dw, dh)
   } else {
-    ctx.fillStyle = '#98a2b3'; ctx.font = '700 ' + Math.round(s.w / 28) + 'px "Noto Sans JP", sans-serif'
-    ctx.textAlign = 'center'; ctx.fillText('ここに生成した画像が表示されます', s.w / 2, s.h / 2)
+    ctx.fillStyle = '#5b6173'; ctx.font = '700 ' + Math.round(s.w / 28) + 'px "Noto Sans JP", sans-serif'
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillText('ここに生成した画像が表示されます', s.w / 2, s.h / 2)
   }
   const copy = $('copy').value
+  $('yv').textContent = $('py').value + '%'
   if (copy.trim()) {
     const fs = Math.round(s.w * $('sz').value / 100)
     ctx.font = `700 ${fs}px "Noto Sans JP", sans-serif`
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
-    const lines = wrap(copy, s.w * 0.84), lh = fs * 1.35, h = lines.length * lh
-    const pad = fs * 0.7, mid = $('pos').value === 'top' ? pad + h / 2 + s.h * 0.04
-      : $('pos').value === 'center' ? s.h / 2 : s.h - h / 2 - pad - s.h * 0.04
-    if ($('band').value === 'shade') { ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(0, mid - h / 2 - pad, s.w, h + pad * 2) }
+    ctx.textAlign = align; ctx.textBaseline = 'middle'
+    const lines = wrap(copy, s.w * 0.84), lh = fs * 1.35, h = lines.length * lh, pad = fs * 0.7
+    const top = pad + s.h * 0.02, bottom = s.h - h - pad - s.h * 0.02
+    const mid = top + Math.max(bottom - top, 0) * ($('py').value / 100) + h / 2
+    const x = align === 'left' ? s.w * 0.08 : align === 'right' ? s.w * 0.92 : s.w / 2
+    if ($('band').value !== 'none') { ctx.fillStyle = $('band').value === 'light' ? 'rgba(255,255,255,.6)' : 'rgba(0,0,0,.45)'; ctx.fillRect(0, mid - h / 2 - pad, s.w, h + pad * 2) }
     ctx.fillStyle = $('col').value
-    ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = fs * 0.15
-    lines.forEach((l, i) => ctx.fillText(l, s.w / 2, mid - h / 2 + lh * (i + 0.5)))
+    ctx.shadowColor = $('band').value === 'light' ? 'rgba(255,255,255,.5)' : 'rgba(0,0,0,.45)'; ctx.shadowBlur = fs * 0.15
+    lines.forEach((l, i) => ctx.fillText(l, x, mid - h / 2 + lh * (i + 0.5)))
     ctx.shadowBlur = 0
   }
 }
@@ -124,44 +211,104 @@ function render() {
 async function fontsFor(text) { try { await document.fonts.load('700 40px "Noto Sans JP"', text + 'あ') } catch {} }
 async function redraw() { await fontsFor($('copy').value); render() }
 
+function seg(id, cb) {
+  document.querySelectorAll('#' + id + ' button').forEach((b) => (b.onclick = () => { cb(b.dataset.v); }))
+}
+function setAlign(v) { align = v; document.querySelectorAll('#al button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v))); redraw() }
+
+// 生成中の進み具合(実際の経過時間にあわせて、90% まで少しずつ進める)
+let progTimer = null
+function progStart() {
+  const t0 = performance.now(); $('prog').classList.add('on'); $('barfill').style.width = '2%'
+  progTimer = setInterval(() => {
+    const t = (performance.now() - t0) / 1000
+    const p = Math.min(90, 90 * (1 - Math.exp(-t / 7)))
+    $('barfill').style.width = p + '%'; $('pct').textContent = Math.round(p) + '%'
+    const st = document.querySelectorAll('#steps span')
+    $('steps').children[0].classList.toggle('on', t < 3)
+    $('steps').children[1].classList.toggle('on', t >= 3)
+  }, 200)
+}
+function progEnd() {
+  clearInterval(progTimer); $('barfill').style.width = '100%'; $('pct').textContent = '100%'
+  document.querySelectorAll('#steps span').forEach((s, i) => s.classList.toggle('on', i === 2))
+  return new Promise((r) => setTimeout(() => { $('prog').classList.remove('on'); r() }, reduce ? 0 : 450))
+}
+
+// 履歴(localStorage。512px の JPEG と設定だけ)
+const KEY = 'ais-history-v1'
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]') } catch { return [] } }
+function saveHist(item) {
+  let h = [item, ...load()].slice(0, 12)
+  for (;;) { try { localStorage.setItem(KEY, JSON.stringify(h)); break } catch { if (h.length <= 1) break; h = h.slice(0, -1) } }
+  drawGallery()
+}
+function thumb(im) {
+  const c = document.createElement('canvas'); c.width = c.height = 512
+  c.getContext('2d').drawImage(im, 0, 0, 512, 512); return c.toDataURL('image/jpeg', 0.82)
+}
+function drawGallery() {
+  const g = $('gal'); const h = load(); g.innerHTML = ''
+  if (!h.length) { g.innerHTML = '<div class="galempty" style="grid-column:1/-1">まだ画像がありません。生成すると、ここに溜まっていきます。</div>'; return }
+  h.forEach((it, i) => {
+    const b = document.createElement('button'); b.className = 'it'; b.style.animationDelay = i * 40 + 'ms'; b.type = 'button'
+    const im = document.createElement('img'); im.src = it.data; im.alt = it.text; im.loading = 'lazy'; im.width = 512; im.height = 512
+    const sp = document.createElement('span'); sp.textContent = it.text
+    b.append(im, sp); b.onclick = () => openItem(it); g.append(b)
+  })
+}
+async function openItem(it) {
+  const im = new Image(); await new Promise((res) => { im.onload = res; im.src = it.data })
+  img = im; $('dl').disabled = false; $('prompt').textContent = 'LLM が整えたプロンプト: ' + it.refined
+  $('text').value = it.text; $('style').value = it.style; $('size').value = it.size; setTplUI(it.template)
+  $('studio').scrollIntoView({ behavior: 'smooth' }); await redraw()
+}
+
+function setTplUI(id) {
+  tplId = id
+  document.querySelectorAll('.tpl').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id)))
+}
+
 async function init() {
   cfg = await (await fetch('/api/config')).json()
   cfg.sizes.forEach((s) => { sizes[s.id] = s })
   $('style').innerHTML = cfg.styles.map((s) => `<option value="${s.id}">${s.label}</option>`).join('')
   $('size').innerHTML = cfg.sizes.map((s) => `<option value="${s.id}">${s.label}</option>`).join('')
-  $('size').value = 'wide'
-  $('tpl').innerHTML = cfg.templates.map((t) => `<button class="tab" data-id="${t.id}" aria-pressed="false">${t.label}</button>`).join('')
-  const pick = (id) => {
-    tplId = id
-    document.querySelectorAll('.tab').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id)))
-    $('tplHint').textContent = cfg.templates.find((t) => t.id === id).hint
-    $('size').value = id === 'product' ? 'square' : 'wide'; render()
-  }
-  document.querySelectorAll('.tab').forEach((b) => (b.onclick = () => pick(b.dataset.id)))
+  $('tpl').innerHTML = cfg.templates.map((t) => `<button class="tpl" data-id="${t.id}" aria-pressed="false"><img src="${EX[t.id]}" alt="${t.label}の作例" width="640" height="640" loading="lazy"><span class="ex">作例</span><div class="cap"><b>${t.label}</b><em>${t.hint}</em></div></button>`).join('')
+  const pick = (id) => { setTplUI(id); $('size').value = id === 'product' ? 'square' : 'wide'; render() }
+  document.querySelectorAll('.tpl').forEach((b) => (b.onclick = () => pick(b.dataset.id)))
   pick('product')
-  ;['copy', 'pos', 'col', 'sz', 'band', 'size'].forEach((id) => $(id).addEventListener('input', redraw))
+  ;['copy', 'py', 'col', 'sz', 'band', 'size'].forEach((id) => $(id).addEventListener('input', redraw))
+  seg('al', setAlign)
+  seg('ypre', (v) => { $('py').value = v; redraw() })
+  drawGallery()
   await redraw()
 }
 
 $('go').onclick = async () => {
   const text = $('text').value.trim()
   if (!text) return setMsg('作りたい画像の内容を入力してください', 'err')
-  $('go').disabled = true; setMsg('生成中です(10〜20秒ほど)…', 'info')
+  $('go').disabled = true; setMsg(''); progStart()
   try {
-    const r = await fetch('/api/generate', { method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ template: tplId, text, style: $('style').value, size: $('size').value }) })
+    const body = { template: tplId, text, style: $('style').value, size: $('size').value }
+    const r = await fetch('/api/generate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
     const j = await r.json()
     if (!r.ok) throw new Error(j.error || '生成に失敗しました')
     const im = new Image()
     await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = `data:${j.mime};base64,${j.image}` })
     img = im; $('dl').disabled = false
     $('prompt').textContent = 'LLM が整えたプロンプト: ' + j.refined
-    setMsg('')
-    await redraw()
-  } catch (e) { setMsg(e.message, 'err') } finally { $('go').disabled = false }
+    saveHist({ ...body, refined: j.refined, data: thumb(im), t: Date.now() })
+    await progEnd(); await redraw()
+  } catch (e) { clearInterval(progTimer); $('prog').classList.remove('on'); setMsg(e.message, 'err') } finally { $('go').disabled = false }
 }
 
 $('dl').onclick = () => { const a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = 'ai-image-studio.png'; a.click() }
+$('clear').onclick = () => { localStorage.removeItem(KEY); drawGallery() }
+
+const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target) } }, { threshold: .08 })
+document.querySelectorAll('.reveal').forEach((n) => io.observe(n))
+if (!reduce) addEventListener('scroll', () => { $('bgs').style.transform = 'translateY(' + Math.min(scrollY, 800) * 0.25 + 'px)' }, { passive: true })
 init()
 </script>
 </body>
