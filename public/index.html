@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI画像生成ツール(商品画像・SNSバナー)デモ</title>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+  :root { --bg:#f6f7fb; --card:#fff; --ink:#1d2433; --mute:#667085; --brand:#4f46e5; --line:#e4e7ee; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Noto Sans JP", system-ui, -apple-system, "Hiragino Sans", sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:16px 20px; background:#fff; border-bottom:1px solid var(--line); }
+  header h1 { margin:0; font-size:18px; }
+  header p { margin:4px 0 0; font-size:12px; color:var(--mute); }
+  main { display:grid; grid-template-columns: 380px 1fr; gap:16px; max-width:1100px; margin:16px auto; padding:0 16px; }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  h2 { font-size:14px; margin:0 0 10px; }
+  label { display:block; font-size:12px; color:var(--mute); margin:12px 0 4px; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; }
+  .tab { border:1px solid var(--line); background:#fff; border-radius:999px; padding:6px 12px; font-size:13px; cursor:pointer; font-family:inherit; }
+  .tab[aria-pressed="true"] { background:var(--brand); color:#fff; border-color:var(--brand); }
+  textarea, input[type=text], select { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; font-size:14px; }
+  textarea { height:78px; resize:vertical; }
+  .row { display:flex; gap:8px; } .row > * { flex:1; }
+  button.primary { width:100%; margin-top:14px; padding:12px; background:var(--brand); color:#fff; border:0; border-radius:10px; font:inherit; font-weight:700; cursor:pointer; }
+  button.primary:disabled { opacity:.5; cursor:wait; }
+  button.sub { padding:8px 12px; border:1px solid var(--line); background:#fff; border-radius:8px; cursor:pointer; font:inherit; font-size:13px; }
+  .stage { display:flex; flex-direction:column; align-items:center; gap:10px; }
+  #cv { max-width:100%; height:auto; border-radius:8px; background:repeating-conic-gradient(#eef0f5 0 25%, #fff 0 50%) 0 0/20px 20px; border:1px solid var(--line); }
+  .msg { font-size:13px; padding:8px 10px; border-radius:8px; margin-top:10px; display:none; }
+  .msg.err { display:block; background:#fef3f2; color:#b42318; }
+  .msg.info { display:block; background:#eef4ff; color:#3538cd; }
+  .prompt { font-size:12px; color:var(--mute); word-break:break-word; align-self:stretch; }
+  .note { font-size:11px; color:var(--mute); margin-top:10px; line-height:1.5; }
+  .hint { font-size:12px; color:var(--mute); margin:6px 0 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>AI画像生成ツール(商品画像・SNSバナー)</h1>
+  <p>ポートフォリオ用のデモ。日本語で依頼 → LLM が英語プロンプトに整形 → 画像生成 → キャッチコピーを重ねてダウンロード</p>
+</header>
+<main>
+  <section class="card">
+    <h2>1. 用途</h2>
+    <div class="tabs" id="tpl"></div>
+    <p class="hint" id="tplHint"></p>
+    <label for="text">2. 作りたい画像の内容(日本語)</label>
+    <textarea id="text" maxlength="100" placeholder="例: 木のテーブルに置かれた赤いマグカップ、朝の光"></textarea>
+    <div class="row">
+      <div><label for="style">スタイル</label><select id="style"></select></div>
+      <div><label for="size">サイズ</label><select id="size"></select></div>
+    </div>
+    <button class="primary" id="go">画像を生成する</button>
+    <div class="msg" id="msg"></div>
+    <h2 style="margin-top:20px">3. キャッチコピーを重ねる(ブラウザ内で合成)</h2>
+    <label for="copy">キャッチコピー(改行できます)</label>
+    <textarea id="copy" style="height:56px" maxlength="60" placeholder="例: 朝の一杯を、もっと特別に。"></textarea>
+    <div class="row">
+      <div><label for="pos">位置</label><select id="pos"><option value="bottom">下</option><option value="center">中央</option><option value="top">上</option></select></div>
+      <div><label for="col">文字色</label><select id="col"><option value="#ffffff">白</option><option value="#1d2433">黒</option><option value="#ffd54a">黄</option></select></div>
+    </div>
+    <div class="row">
+      <div><label for="sz">文字の大きさ</label><input type="range" id="sz" min="4" max="14" value="8"></div>
+      <div><label for="band">背景の帯</label><select id="band"><option value="shade">うす暗い帯</option><option value="none">なし</option></select></div>
+    </div>
+    <p class="note">デモは無料枠で公開しています。全体で1日30枚、1人(IP)あたり1日5枚までです。</p>
+  </section>
+  <section class="card stage">
+    <canvas id="cv" width="1024" height="1024" aria-label="生成結果のプレビュー"></canvas>
+    <div class="prompt" id="prompt"></div>
+    <button class="sub" id="dl" disabled>PNG でダウンロード</button>
+    <p class="note">生成画像は AI によるものです。ご利用の際は、README の「生成画像の扱い」をご確認ください。</p>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id)
+const cv = $('cv'), ctx = cv.getContext('2d')
+let cfg, tplId = 'product', img = null, sizes = {}
+
+function setMsg(t, kind) { const m = $('msg'); m.textContent = t || ''; m.className = 'msg ' + (t ? kind : '') }
+
+function wrap(text, maxW) {
+  const lines = []
+  for (const para of text.split('\n')) {
+    let cur = ''
+    for (const ch of para) {
+      if (cur && ctx.measureText(cur + ch).width > maxW) { lines.push(cur); cur = ch } else cur += ch
+    }
+    lines.push(cur)
+  }
+  return lines.filter((l, i, a) => l || a.length === 1)
+}
+
+function render() {
+  const s = sizes[$('size').value]
+  cv.width = s.w; cv.height = s.h
+  ctx.fillStyle = '#e9ecf3'; ctx.fillRect(0, 0, s.w, s.h)
+  if (img) { // cover: 中央を切り抜いて指定の比率に合わせる
+    const k = Math.max(s.w / img.width, s.h / img.height)
+    const dw = img.width * k, dh = img.height * k
+    ctx.drawImage(img, (s.w - dw) / 2, (s.h - dh) / 2, dw, dh)
+  } else {
+    ctx.fillStyle = '#98a2b3'; ctx.font = '700 ' + Math.round(s.w / 28) + 'px "Noto Sans JP", sans-serif'
+    ctx.textAlign = 'center'; ctx.fillText('ここに生成した画像が表示されます', s.w / 2, s.h / 2)
+  }
+  const copy = $('copy').value
+  if (copy.trim()) {
+    const fs = Math.round(s.w * $('sz').value / 100)
+    ctx.font = `700 ${fs}px "Noto Sans JP", sans-serif`
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+    const lines = wrap(copy, s.w * 0.84), lh = fs * 1.35, h = lines.length * lh
+    const pad = fs * 0.7, mid = $('pos').value === 'top' ? pad + h / 2 + s.h * 0.04
+      : $('pos').value === 'center' ? s.h / 2 : s.h - h / 2 - pad - s.h * 0.04
+    if ($('band').value === 'shade') { ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(0, mid - h / 2 - pad, s.w, h + pad * 2) }
+    ctx.fillStyle = $('col').value
+    ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = fs * 0.15
+    lines.forEach((l, i) => ctx.fillText(l, s.w / 2, mid - h / 2 + lh * (i + 0.5)))
+    ctx.shadowBlur = 0
+  }
+}
+
+async function fontsFor(text) { try { await document.fonts.load('700 40px "Noto Sans JP"', text + 'あ') } catch {} }
+async function redraw() { await fontsFor($('copy').value); render() }
+
+async function init() {
+  cfg = await (await fetch('/api/config')).json()
+  cfg.sizes.forEach((s) => { sizes[s.id] = s })
+  $('style').innerHTML = cfg.styles.map((s) => `<option value="${s.id}">${s.label}</option>`).join('')
+  $('size').innerHTML = cfg.sizes.map((s) => `<option value="${s.id}">${s.label}</option>`).join('')
+  $('size').value = 'wide'
+  $('tpl').innerHTML = cfg.templates.map((t) => `<button class="tab" data-id="${t.id}" aria-pressed="false">${t.label}</button>`).join('')
+  const pick = (id) => {
+    tplId = id
+    document.querySelectorAll('.tab').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id)))
+    $('tplHint').textContent = cfg.templates.find((t) => t.id === id).hint
+    $('size').value = id === 'product' ? 'square' : 'wide'; render()
+  }
+  document.querySelectorAll('.tab').forEach((b) => (b.onclick = () => pick(b.dataset.id)))
+  pick('product')
+  ;['copy', 'pos', 'col', 'sz', 'band', 'size'].forEach((id) => $(id).addEventListener('input', redraw))
+  await redraw()
+}
+
+$('go').onclick = async () => {
+  const text = $('text').value.trim()
+  if (!text) return setMsg('作りたい画像の内容を入力してください', 'err')
+  $('go').disabled = true; setMsg('生成中です(10〜20秒ほど)…', 'info')
+  try {
+    const r = await fetch('/api/generate', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ template: tplId, text, style: $('style').value, size: $('size').value }) })
+    const j = await r.json()
+    if (!r.ok) throw new Error(j.error || '生成に失敗しました')
+    const im = new Image()
+    await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = `data:${j.mime};base64,${j.image}` })
+    img = im; $('dl').disabled = false
+    $('prompt').textContent = 'LLM が整えたプロンプト: ' + j.refined
+    setMsg('')
+    await redraw()
+  } catch (e) { setMsg(e.message, 'err') } finally { $('go').disabled = false }
+}
+
+$('dl').onclick = () => { const a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = 'ai-image-studio.png'; a.click() }
+init()
+</script>
+</body>
+</html>

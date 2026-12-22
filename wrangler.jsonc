@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ai-image-studio",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "ai": { "binding": "AI" },
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ai-image-studio",
+      "database_id": "50c41f09-3bf5-4431-a0ae-cb53b4d62d76"
+    }
+  ],
+  "vars": {
+    "DEMO_MAX_TEXT": "100",
+    "DEMO_PER_IP_PER_DAY": "5",
+    "DEMO_TOTAL_PER_DAY": "30",
+    "TEXT_MODEL": "@cf/ibm-granite/granite-4.0-h-micro",
+    "IMAGE_MODEL": "@cf/black-forest-labs/flux-1-schnell"
+  },
+  "observability": { "enabled": true }
+}
